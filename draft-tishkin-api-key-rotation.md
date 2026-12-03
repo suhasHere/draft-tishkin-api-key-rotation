@@ -108,7 +108,7 @@ If `issuer` were absent, the client would construct both endpoint URIs using `ht
 
 ## Rotation Request
 
-The client sends a POST request {{!RFC9110}} to the rotation endpoint obtained from the discovery document. The client MUST present the API key to be replaced in the `Authorization` header field using the Bearer authentication scheme {{!RFC6750}}. The presented key identifies the key to replace and authorizes the exchange. The request has no content. The client MUST NOT follow redirects.
+The client sends a POST request {{!RFC9110}} to the rotation endpoint obtained from the discovery document. The client MUST present the API key to be replaced in the `Authorization` header field using the Bearer authentication scheme {{!RFC6750}}. The presented key identifies the key to replace and authorizes the exchange. The request has no content unless an extension defines it ({{extensibility}}). The client MUST NOT follow redirects.
 
 The client MUST include the `Idempotency-Key` request header field defined in {{!I-D.ietf-httpapi-idempotency-key-header}}. Its value identifies one rotation attempt. The client MUST generate a fresh, unpredictable value for each new attempt and MUST reuse the same value when retrying that attempt. A retry MUST be sent to the same rotation endpoint with the same API key.
 
@@ -256,13 +256,22 @@ Content-Length: 0
 ~~~
 
 
+# Extensibility
+
+Extensions to this protocol can define additional members of the discovery document, the rotation response and the status response, additional request header fields, and content for the rotation request.
+
+Clients MUST ignore unrecognized members of the rotation and status responses, as they do for the discovery document. Servers MUST ignore unrecognized request header fields.
+
+A server that receives a rotation request with content it does not support MUST reject the request with `400 Bad Request` and MUST NOT perform the rotation, so that a client relying on an extension does not mistake a server that ignored it for one that applied it.
+
+
 # Security Considerations
 
 ## Possession and Compromise of an API Key
 
 An API key used by this protocol is a bearer credential. Any party in possession of a key that is eligible for rotation can exchange it for a replacement. The issuer cannot distinguish the legitimate client from another holder of the same key on the basis of possession alone. The security considerations for bearer credentials in {{Section 5 of RFC6750}} apply.
 
-If the legitimate client completes rotation first, possession of the retired key alone is insufficient to recover the replacement. If another holder completes rotation first, that holder obtains the replacement and the legitimate client's key is retired. Issuers SHOULD provide a means independent of the compromised key to revoke the currently active replacement and restore access to the legitimate client.
+If the legitimate client completes rotation first, possession of the retired key alone is insufficient to recover the replacement. If another holder completes rotation first, that holder obtains the replacement and the legitimate client's key is retired. Issuers SHOULD provide a means independent of the compromised key to revoke the currently active replacement and restore access to the legitimate client. Extensions ({{extensibility}}) can also require more than possession of the API key to authorize rotation, for example proof of possession of a private key held by the client.
 
 A key that has expired for ordinary API access remains sensitive for as long as the issuer accepts it for rotation. A holder of that key can still exchange it for a key that grants API access. Issuers SHOULD document how long an expired key remains eligible for rotation.
 
